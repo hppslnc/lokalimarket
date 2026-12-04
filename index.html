@@ -4,6 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Локали Маркет — каталог</title>
+<meta name="description" content="Оптовый склад для кафе и ресторанов в Грозном: продукты, упаковка, расходники. Цены, фото и заказ в WhatsApp.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://lokalimarket.ru/">
+<meta property="og:title" content="Локали Маркет — склад для кафе и ресторанов">
+<meta property="og:description" content="Каталог с ценами и заказ в WhatsApp. Доставка по Грозному бесплатно от 5 000 ₽.">
+<meta property="og:image" content="https://lokalimarket.ru/og.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1f4a35">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -57,6 +69,12 @@ h2 small{font-size:13px;color:var(--mute);font-weight:600}
 .add{flex:1;border:0;border-radius:10px;background:var(--g);color:#fff;font-weight:700;min-height:42px}
 .q button.s{width:42px;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:20px;font-weight:700}
 .q input{width:100%;flex:1;text-align:center;font:inherit;font-size:16px;font-weight:700;border:1px solid var(--line);border-radius:10px;min-height:42px;background:var(--card);color:var(--ink)}
+.fd{font-size:14px;font-weight:700;margin:4px 0 8px;color:var(--g2)}
+.fd .tr{height:6px;border-radius:3px;background:var(--line);margin-top:5px;overflow:hidden}.fd .tr i{display:block;height:100%;background:var(--wa)}
+.cartbar .fd{max-width:640px;margin:0 auto 6px;font-size:13px}
+.rep{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:14px}
+.rep b{font-size:15px}.rep small{display:block;color:var(--mute);font-size:13px}
+.rep button{border:0;border-radius:10px;background:var(--g);color:#fff;font-weight:700;min-height:44px;padding:0 16px}
 .empty{padding:40px 0;color:var(--mute);text-align:center}
 .cartbar{position:fixed;left:0;right:0;bottom:0;z-index:9;padding:10px max(4vw,14px) calc(10px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);display:none}
 .cartbar.on{display:block}
@@ -99,6 +117,7 @@ footer .tel{font-size:22px;font-weight:800;text-decoration:none;white-space:nowr
   <input class="search" id="q" type="search" placeholder="Поиск: булочка, сироп, стакан…" autocomplete="off" aria-label="Поиск по каталогу">
   <div class="chips" id="chips" role="toolbar" aria-label="Отделы"></div>
 </div></div>
+<div style="max-width:1240px;margin:auto;padding:0 max(4vw,14px)" id="rep"></div>
 <main id="list"></main>
 <footer>
   <div class="in">
@@ -109,12 +128,13 @@ footer .tel{font-size:22px;font-weight:800;text-decoration:none;white-space:nowr
   </div>
   <div class="date">Цены на 04.12.2026. Точную цену и наличие подтвердит менеджер.</div>
 </footer>
-<div class="cartbar" id="cartbar"><button id="openCart"><span id="cbN">Корзина</span><span id="cbS"></span></button></div>
+<div class="cartbar" id="cartbar"><div class="fd" id="fd1"></div><button id="openCart"><span id="cbN">Корзина</span><span id="cbS"></span></button></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="ct">
   <div class="box">
     <h3><span id="ct">Ваша заявка</span><button class="x" id="close" aria-label="Закрыть">×</button></h3>
     <div id="lines"></div>
     <div class="tot"><span>Итого примерно</span><span id="sum"></span></div>
+    <div class="fd" id="fd2"></div>
     <p class="note">Сумма предварительная: весовой товар и цены уточнит менеджер.</p>
     <label for="fPt">Название точки</label><input class="f" id="fPt" autocomplete="organization" placeholder="Например: Кафе «Уют»">
     <label for="fAd">Адрес</label><input class="f" id="fAd" autocomplete="street-address" placeholder="Город, улица, дом">
@@ -135,7 +155,13 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const num=p=>parseFloat(String(p).replace(/\s/g,'').replace(',','.'))||0;
 const fmt=n=>(Math.round(n*100)/100).toLocaleString('ru-RU',{maximumFractionDigits:2})+' ₽';
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let cart=store.get('lm_cart',{}),dept='',q='';
+let how='Доставка';
+const byName={};D.forEach((x,i)=>{byName[x.n+'|'+x.u]=i});
+const toNames=c=>{const o={};for(const i in c)o[D[i].n+'|'+D[i].u]=c[i];return o};
+const fromNames=o=>{const c={};for(const k in (o||{}))if(k in byName)c[byName[k]]=o[k];return c};
+let cart=fromNames(store.get('lm_cart2',{})),dept='',q='';
+const saveCart=()=>store.set('lm_cart2',toNames(cart));
+const FREE=5000;
 const depts=[...new Set(D.map(x=>x.d))];
 const chips=document.getElementById('chips'),list=document.getElementById('list');
 chips.innerHTML=['Все',...depts].map((d,i)=>`<button class="chip" aria-pressed="${i?'false':'true'}" data-d="${i?esc(d):''}">${esc(d)}</button>`).join('');
@@ -153,14 +179,20 @@ function render(){
   }
   list.innerHTML=h||`<div class="empty">Ничего не нашли. Напишите нам в WhatsApp — подберём.</div>`;
 }
-function setQ(i,v){v=Math.max(0,Math.round(v*100)/100);if(v)cart[i]=v;else delete cart[i];store.set('lm_cart',cart);const c=document.getElementById('q'+i);if(c)c.innerHTML=ctl(i);bar();if(sheet.classList.contains('on'))lines();}
+function setQ(i,v){v=Math.max(0,Math.round(v*100)/100);if(v)cart[i]=v;else delete cart[i];saveCart();const c=document.getElementById('q'+i);if(c)c.innerHTML=ctl(i);bar();if(sheet.classList.contains('on'))lines();}
 function bar(){const ks=Object.keys(cart);const s=ks.reduce((a,i)=>a+num(D[i].p)*cart[i],0);
   document.getElementById('cartbar').classList.toggle('on',ks.length>0);
   document.getElementById('cbN').textContent=`Корзина · ${ks.length} поз.`;document.getElementById('cbS').textContent=fmt(s);
-  document.getElementById('sum').textContent=fmt(s);}
+  document.getElementById('sum').textContent=fmt(s);
+  const fd=how==='Самовывоз'?'':s>=FREE?'<span>✓ Доставка по Грозному бесплатно</span>':`До бесплатной доставки осталось ${fmt(FREE-s)}<div class="tr"><i style="width:${Math.min(100,s/FREE*100).toFixed(0)}%"></i></div>`;
+  document.getElementById('fd1').innerHTML=fd;document.getElementById('fd2').innerHTML=fd;rep();}
+function rep(){const el=document.getElementById('rep');const L=store.get('lm_last',null);const c=L?fromNames(L.items):{};const n=Object.keys(c).length;
+  if(!n||Object.keys(cart).length){el.innerHTML='';return}
+  el.innerHTML=`<div class="rep"><div><b>Повторить прошлый заказ?</b><small>${esc(L.date)} · ${n} поз.</small></div><button type="button" id="repB">Повторить</button></div>`;
+  document.getElementById('repB').onclick=()=>{cart=c;saveCart();render();bar();lines();sheet.classList.add('on')};}
 const sheet=document.getElementById('sheet');
 function lines(){const ks=Object.keys(cart);document.getElementById('lines').innerHTML=ks.length?ks.map(i=>{const x=D[i];return `<div class="li">${x.img?`<img alt="" src="${x.img}">`:`<span></span>`}<div class="t">${esc(x.n)}<small>${esc(x.p)} ₽ · ${esc(x.u)}</small></div><div class="q" id="l${i}">${ctl(i)}</div></div>`}).join(''):'<p class="note">Корзина пуста.</p>';upd();}
-let how='Доставка';
+
 const F=['fPt','fAd','fTel','fCm'].map(id=>document.getElementById(id));
 const saved=store.get('lm_form',{});F.forEach(f=>{if(saved[f.id])f.value=saved[f.id]});
 function msg(){const ks=Object.keys(cart);const [pt,ad,tel,cm]=F.map(f=>f.value.trim());
@@ -171,8 +203,8 @@ const send=document.getElementById('send'),err=document.getElementById('err');
 function upd(){send.href=`https://wa.me/${WA}?text=${encodeURIComponent(msg())}`;const s={};F.forEach(f=>s[f.id]=f.value);store.set('lm_form',s);}
 F.forEach(f=>f.addEventListener('input',()=>{err.textContent='';upd()}));
 send.addEventListener('click',e=>{const miss=[];if(!Object.keys(cart).length)miss.push('товары');if(!F[0].value.trim())miss.push('название точки');if(how==='Доставка'&&!F[1].value.trim())miss.push('адрес');if(!F[2].value.trim())miss.push('телефон');
-  if(miss.length){e.preventDefault();err.textContent='Укажите: '+miss.join(', ');}else upd();});
-document.getElementById('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;how=b.dataset.v;for(const x of e.currentTarget.children)x.setAttribute('aria-pressed',x===b);upd();});
+  if(miss.length){e.preventDefault();err.textContent='Укажите: '+miss.join(', ');}else{upd();store.set('lm_last',{date:new Date().toLocaleDateString('ru-RU'),items:toNames(cart)});}});
+document.getElementById('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;how=b.dataset.v;for(const x of e.currentTarget.children)x.setAttribute('aria-pressed',x===b);upd();bar();});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const i=b.dataset.i;setQ(i,qty(i)+(b.dataset.a==='+'?1:-1));});
 document.addEventListener('change',e=>{if(e.target.matches('.q input'))setQ(e.target.dataset.i,num(e.target.value));});
 chips.addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;dept=b.dataset.d;for(const c of chips.children)c.setAttribute('aria-pressed',c===b);render();window.scrollTo({top:document.querySelector('.bar').offsetTop,behavior:'smooth'});});
@@ -181,7 +213,7 @@ document.getElementById('openCart').addEventListener('click',()=>{lines();sheet.
 document.getElementById('close').addEventListener('click',()=>sheet.classList.remove('on'));
 sheet.addEventListener('click',e=>{if(e.target===sheet)sheet.classList.remove('on')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')sheet.classList.remove('on')});
-document.getElementById('clr').addEventListener('click',()=>{cart={};store.set('lm_cart',cart);render();bar();lines();});
+document.getElementById('clr').addEventListener('click',()=>{cart={};saveCart();render();bar();lines();});
 render();bar();
 }
 </script>
