@@ -104,10 +104,10 @@ footer .in{max-width:1240px;margin:auto;display:grid;grid-template-columns:repea
 footer h4{margin:0 0 4px;font-size:16px}footer p{margin:0;font-size:14px;opacity:.9}
 footer .tel{font-size:22px;font-weight:800;text-decoration:none;white-space:nowrap}
 .date{max-width:1240px;margin:18px auto 0;font-size:13px;opacity:.75}
-.hero{margin:16px 0 4px;background:linear-gradient(120deg,#1f4a35,#2e6b4c);color:#fff;border-radius:18px;padding:22px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;align-items:center;overflow:hidden}
+.hero{margin:16px 0 4px;background:linear-gradient(120deg,#1f4a35,#2e6b4c);color:#fff;border-radius:18px;padding:22px;display:grid;grid-template-columns:1fr;gap:20px;align-items:center;overflow:hidden}
 .hero h1{font-size:clamp(24px,3vw,36px);line-height:1.1;margin:0 0 8px;text-wrap:balance}
 .hero p{margin:0 0 16px;opacity:.88;font-size:15px}
-.ben{display:grid;gap:8px}
+.ben{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
 .ben div{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.1);border-radius:12px;padding:9px 12px;font-size:14.5px;line-height:1.3}
 .ben svg{width:26px;height:26px;flex:none;color:#b6e04a}
 .ben b{display:block;font-size:15px}
@@ -221,14 +221,12 @@ const ctl=i=>qty(i)?`<button class="s" data-a="-" data-i="${i}" aria-label="Ме
 function card(x,i){return `<article class="card">${x.b?`<span class="bd${x.b==='НОВИНКА'?' n':''}">${esc(x.b)}</span>`:''}<div class="ph">${x.img?`<img loading="lazy" alt="" src="${x.img}">`:`<span class="nf">Фото скоро</span>`}</div><div class="nm">${esc(x.n)}</div><div class="pr"><b>${esc(x.p)} ₽</b><span>${esc(x.u)}</span></div>${x.per?`<div class="per">${esc(x.per)}</div>`:''}<div class="q" data-q="${i}">${ctl(i)}</div></article>`}
 const IC={t:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/></svg>',c:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',d:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/></svg>'};
 const pickImg=(...ns)=>ns.map(n=>D.find(x=>x.img&&x.n.startsWith(n))).filter(Boolean).map(x=>x.img);
-const HERO=pickImg('Булочка ориг "Бриошь"','Сироп RiCHEZA Карамель','Б/стакан крафт','Картофель фри ФАВОРИТ 9*9','Коробка фри средняя','Сыр Моцарелла Хохланд');
 const deptImg=d=>{const xs=D.filter(x=>x.d===d&&x.img);return (xs.find(x=>x.b==='ХИТ')||xs[0]||{}).img||''};
 function strip(title,id,its){if(!its.length)return '';return `<div class="sh"><h2>${title}<small>${its.length} поз.</small></h2><div class="ar"><button type="button" data-s="${id}" data-dir="-1" aria-label="Назад">‹</button><button type="button" data-s="${id}" data-dir="1" aria-label="Вперёд">›</button></div></div><div class="strip" id="${id}">${its.map(([x,i])=>card(x,i)).join('')}</div>`}
 function home(){
   const hits=D.map((x,i)=>[x,i]).filter(([x])=>x.b==='ХИТ'),nw=D.map((x,i)=>[x,i]).filter(([x])=>x.b==='НОВИНКА');
   return `<section class="hero"><div><h1>Всё для кафе и ресторанов — в одной заявке</h1><p>${D.length} товаров: продукты, упаковка, расходники. Соберите корзину и отправьте заявку в WhatsApp.</p>
-  <div class="ben"><div>${IC.t}<span><b>Доставка бесплатно от 5 000 ₽</b>по Грозному</span></div><div>${IC.c}<span><b>Заявка до 14:00 — доставка сегодня</b>Пн–Сб 09:00–18:00</span></div><div>${IC.d}<span><b>Оплата по договору</b>безнал, наличные, переводы</span></div></div></div>
-  <div class="col">${HERO.map(s=>`<span><img alt="" src="${s}"></span>`).join('')}</div></section>
+  <div class="ben"><div>${IC.t}<span><b>Доставка бесплатно от 5 000 ₽</b>по Грозному</span></div><div>${IC.c}<span><b>Заявка до 14:00 — доставка сегодня</b>Пн–Сб 09:00–18:00</span></div><div>${IC.d}<span><b>Оплата по договору</b>безнал, наличные, переводы</span></div></div></div></section>
   <h2>Отделы<small>${depts.length}</small></h2><div class="tiles">${depts.map(d=>{const im=deptImg(d);return `<button type="button" class="tile" data-d="${esc(d)}"><i>${im?`<img loading="lazy" alt="" src="${im}">`:''}</i><b>${esc(d)}</b><small>${cnt[d]} поз.</small></button>`}).join('')}</div>
   ${strip('Хиты продаж','sHit',hits)}${strip('Новинки','sNew',nw)}<h2 style="margin-top:28px">Весь каталог</h2>`;
 }
