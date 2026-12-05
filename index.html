@@ -149,6 +149,11 @@ body{padding-bottom:0}
 main{padding:4px 0 24px;max-width:none}
 }
 </style>
+<!-- Yandex.Metrika counter -->
+<script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js','ym');
+ym(114894015,'init',{ssr:true,webvisor:true,clickmap:true,accurateTrackBounce:true,trackLinks:true});</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/114894015" style="position:absolute;left:-9999px" alt=""></div></noscript>
+<!-- /Yandex.Metrika counter -->
 </head>
 <body>
 <header class="top">
@@ -265,9 +270,10 @@ const send=document.getElementById('send'),err=document.getElementById('err');
 function upd(){send.href=`https://wa.me/${WA}?text=${encodeURIComponent(msg())}`;const s={};F.forEach(f=>s[f.id]=f.value);store.set('lm_form',s);}
 F.forEach(f=>f.addEventListener('input',()=>{err.textContent='';upd()}));
 send.addEventListener('click',e=>{const miss=[];if(!Object.keys(cart).length)miss.push('товары');if(!F[0].value.trim())miss.push('название точки');if(how==='Доставка'&&!F[1].value.trim())miss.push('адрес');if(!F[2].value.trim())miss.push('телефон');
-  if(miss.length){e.preventDefault();err.textContent='Укажите: '+miss.join(', ');}else{upd();store.set('lm_last',{date:new Date().toLocaleDateString('ru-RU'),items:toNames(cart)});}});
+  if(miss.length){e.preventDefault();err.textContent='Укажите: '+miss.join(', ');}else{upd();goal('order');store.set('lm_last',{date:new Date().toLocaleDateString('ru-RU'),items:toNames(cart)});}});
 document.getElementById('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;how=b.dataset.v;for(const x of e.currentTarget.children)x.setAttribute('aria-pressed',x===b);upd();bar();});
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const i=b.dataset.i;setQ(i,qty(i)+(b.dataset.a==='+'?1:-1));});
+const goal=g=>{try{window.ym&&ym(114894015,'reachGoal',g)}catch(_){}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const i=b.dataset.i;if(b.classList.contains('add'))goal('cart');setQ(i,qty(i)+(b.dataset.a==='+'?1:-1));});
 document.addEventListener('change',e=>{if(e.target.matches('.q input'))setQ(e.target.dataset.i,num(e.target.value));});
 function setDept(d){dept=d;for(const c of chips.children)c.setAttribute('aria-pressed',c.dataset.d===d);for(const c of side.querySelectorAll('button'))c.setAttribute('aria-pressed',c.dataset.d===d);render();window.scrollTo({top:document.querySelector('.lay').offsetTop,behavior:'smooth'});}
 chips.addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)setDept(b.dataset.d)});
