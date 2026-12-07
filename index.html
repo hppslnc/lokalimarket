@@ -315,7 +315,7 @@ sheet.addEventListener('click',e=>{if(e.target===sheet)sheet.classList.remove('o
 document.addEventListener('keydown',e=>{if(e.key==='Escape')sheet.classList.remove('on')});
 document.getElementById('clr').addEventListener('click',()=>{cart={};saveCart();render();bar();lines();});
 render();bar();place();
-const PRICE_CSV='https://docs.google.com/spreadsheets/d/e/2PACX-1vS_jyI6jXePs84aCGxuXZB7_oLS44Al-kOtYK-z7knXyyme001OxA47V2wx9IbKOm5ty4X2LdDQqw0h/pub?gid=77&single=true&output=csv';
+const PRICE_CSV='https://docs.google.com/spreadsheets/d/e/2PACX-1vRsZLp3S8mFa4wmStjDLWD_sSxxe29n76XJGLbRQiAQit7GxjNr-MPVSMNbereanC1-bg9cRMFRKjfq/pub?gid=0&single=true&output=csv';
 function csv(t){const R=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==','){row.push(f);f=''}else if(c=='\n'){row.push(f);R.push(row);row=[];f=''}else if(c!='\r')f+=c}if(f||row.length){row.push(f);R.push(row)}return R}
 const fmtP=v=>v>=100?String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g,' '):v.toFixed(2).replace('.',',');
 if(PRICE_CSV.startsWith('http'))fetch(PRICE_CSV+(PRICE_CSV.includes('?')?'&':'?')+'t='+Date.now()).then(r=>r.ok?r.text():Promise.reject(r.status)).then(t=>{
