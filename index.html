@@ -183,7 +183,7 @@ ym(114894015,'init',{ssr:true,webvisor:true,clickmap:true,accurateTrackBounce:tr
     <div><h4>Режим работы</h4><p>Пн–Сб 09:00–18:00<br>Воскресенье — выходной</p></div>
     <div><h4>Оплата</h4><p>Безнал по договору, наличные, переводы</p></div>
   </div>
-  <div class="date">Цены на 07.12.2026. Точную цену и наличие подтвердит менеджер.</div>
+  <div class="date">Цены на <span id="pdate">07.12.2026</span>. Точную цену и наличие подтвердит менеджер.</div>
 </footer>
 <div class="cartbar" id="cartbar"><div class="fd" id="fd1"></div><button id="openCart"><span id="cbN">Корзина</span><span id="cbS"></span></button></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="ct">
@@ -315,6 +315,18 @@ sheet.addEventListener('click',e=>{if(e.target===sheet)sheet.classList.remove('o
 document.addEventListener('keydown',e=>{if(e.key==='Escape')sheet.classList.remove('on')});
 document.getElementById('clr').addEventListener('click',()=>{cart={};saveCart();render();bar();lines();});
 render();bar();place();
+const PRICE_CSV='https://docs.google.com/spreadsheets/d/e/2PACX-1vS_jyI6jXePs84aCGxuXZB7_oLS44Al-kOtYK-z7knXyyme001OxA47V2wx9IbKOm5ty4X2LdDQqw0h/pub?gid=77&single=true&output=csv';
+function csv(t){const R=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==','){row.push(f);f=''}else if(c=='\n'){row.push(f);R.push(row);row=[];f=''}else if(c!='\r')f+=c}if(f||row.length){row.push(f);R.push(row)}return R}
+const fmtP=v=>v>=100?String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g,' '):v.toFixed(2).replace('.',',');
+if(PRICE_CSV.startsWith('http'))fetch(PRICE_CSV+(PRICE_CSV.includes('?')?'&':'?')+'t='+Date.now()).then(r=>r.ok?r.text():Promise.reject(r.status)).then(t=>{
+  const rows=csv(t).slice(1).filter(r=>r[1]);if(rows.length<100)return;
+  const pool={};D.forEach((x,i)=>(pool[x.n]=pool[x.n]||[]).push(i));let ch=0;
+  for(const [d,n,u,pr] of rows){const i=(pool[n]||[]).shift();if(i===undefined)continue;const x=D[i],v=num(pr);if(!v)continue;const np=fmtP(v);
+    if(x.per&&np!==x.p){const k=Math.round(num(x.p)/num(x.per.replace(/[^\d,.]/g,'')));x.per=(u===x.u&&k>1)?'≈'+(v/k>=10?Math.round(v/k):fmtP(v/k))+' ₽/шт':''}
+    if(np!==x.p||(u&&u!==x.u)){x.p=np;if(u)x.u=u;ch++}}
+  const dt=new Date();document.getElementById('pdate').textContent=dt.toLocaleDateString('ru-RU');
+  if(ch){render();bar();if(mq.matches||sheet.classList.contains('on'))lines();}
+}).catch(()=>{});
 }
 </script>
 </body>
