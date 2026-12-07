@@ -120,8 +120,8 @@ footer .tel{font-size:22px;font-weight:800;text-decoration:none;white-space:nowr
 .tile:hover{border-color:var(--g2)}
 .tile i{aspect-ratio:4/3;background:#fff;border-radius:10px;display:grid;place-items:center;overflow:hidden}
 .tile img{width:80%;height:80%;object-fit:contain}
-.tile.gt{padding:0 0 10px;overflow:hidden}.tile.gt i{aspect-ratio:3/2;border-radius:0}.tile.gt img{width:100%;height:100%;object-fit:cover}.tile.gt b,.tile.gt small{padding:0 12px}.tile.gt b{font-size:15px}
-.tiles:has(.gt){grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.tile.gt{position:relative;padding:0;overflow:hidden;aspect-ratio:1;border:0;gap:0;transition:transform .15s}.tile.gt:hover{transform:translateY(-2px)}.tile.gt i{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;border-radius:0;background:#8fcfa6}.tile.gt img{width:100%;height:100%;object-fit:cover}.tile.gt b{position:relative;padding:12px 12px 2px;font-size:15px;font-weight:800;text-transform:uppercase;color:#fff;letter-spacing:.2px;text-shadow:0 1px 3px rgba(0,40,20,.35)}.tile.gt small{position:relative;padding:0 12px;color:#fff;opacity:.9;text-shadow:0 1px 3px rgba(0,40,20,.35)}
+.tiles:has(.gt){grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}@media(min-width:601px){.tile.gt b{font-size:13.5px;padding:11px 11px 0}.tile.gt small{display:none}}@media(max-width:1300px) and (min-width:601px){.tiles:has(.gt){grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}}
 .gh{display:flex;align-items:baseline;gap:10px;margin:14px 0 8px}.gh h1{margin:0;font-size:24px}.gh small{color:var(--mute)}
 .subs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}.subs small{opacity:.6;font-weight:600}
 .side button.sd{padding-left:24px;font-weight:500;font-size:13.5px}
@@ -130,7 +130,7 @@ footer .tel{font-size:22px;font-weight:800;text-decoration:none;white-space:nowr
 .strip>.card{scroll-snap-align:start}
 .sh{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .sh .ar{display:flex;gap:6px}.sh .ar button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:18px}
-@media(max-width:600px){.hero{grid-template-columns:1fr;padding:18px}.col{grid-template-columns:repeat(3,minmax(0,1fr));order:-1}.col span:nth-child(2n){transform:none}.tiles,.tiles:has(.gt){grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile.gt b{font-size:13.5px;padding:0 9px}.tile.gt small{padding:0 9px}.subs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.subs .chip{flex:none}.col span:nth-child(n+4){display:none}.tile b{font-size:12.5px}.sh .ar{display:none}}
+@media(max-width:600px){.hero{grid-template-columns:1fr;padding:18px}.col{grid-template-columns:repeat(3,minmax(0,1fr));order:-1}.col span:nth-child(2n){transform:none}.tiles,.tiles:has(.gt){grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tile.gt b{font-size:13px;padding:10px 10px 2px}.tile.gt small{padding:0 10px}.subs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.subs .chip{flex:none}.col span:nth-child(n+4){display:none}.tile b{font-size:12.5px}.sh .ar{display:none}}
 .side,.cartcol{display:none}
 #rep{max-width:1240px;margin:auto;padding:0 max(4vw,14px)}
 .empty-c{color:var(--mute);font-size:14px;padding:6px 0 10px}
@@ -254,7 +254,7 @@ function home(){
   const hits=D.map((x,i)=>[x,i]).filter(([x])=>x.b==='ХИТ'),nw=D.map((x,i)=>[x,i]).filter(([x])=>x.b==='НОВИНКА');
   return `<section class="hero"><div><h1>Всё для кафе и ресторанов — в одной заявке</h1><p>${D.length} товаров: продукты, упаковка, расходники. Соберите корзину и отправьте заявку в WhatsApp.</p>
   <div class="ben"><div>${IC.t}<span><b>Доставка бесплатно от 5 000 ₽</b>по Грозному</span></div><div>${IC.c}<span><b>Заявка до 14:00 — доставка сегодня</b>Пн–Сб 09:00–18:00</span></div><div>${IC.d}<span><b>Оплата по договору</b>безнал, наличные, переводы</span></div></div></div></section>
-  <h2>Каталог<small>${GR.length} разделов</small></h2><div class="tiles">${GR.map(g=>{const im=g.k[0]==='x'?deptImg(g.ds[0]):`img/grp/${g.k}.jpg`;return `<button type="button" class="tile${g.k[0]==='x'?'':' gt'}" data-g="${g.k}"><i>${im?`<img loading="lazy" alt="" src="${im}">`:''}</i><b>${esc(g.n)}</b><small>${g.c} поз.</small></button>`}).join('')}</div>
+  <h2>Каталог<small>${GR.length} разделов</small></h2><div class="tiles">${GR.map(g=>{const im=g.k[0]==='x'?deptImg(g.ds[0]):`img/grp/${g.k}.jpg?v=2`;return `<button type="button" class="tile${g.k[0]==='x'?'':' gt'}" data-g="${g.k}"><i>${im?`<img loading="lazy" alt="" src="${im}">`:''}</i><b>${esc(g.n)}</b><small>${g.c} поз.</small></button>`}).join('')}</div>
   ${strip('Хиты продаж','sHit',hits)}${strip('Новинки','sNew',nw)}<h2 style="margin-top:28px">Весь каталог</h2>`;
 }
 function render(){
