@@ -166,7 +166,7 @@ main{padding:4px 0 24px;max-width:none}
 .dots i{width:6px;height:6px;border-radius:50%;background:#c9d3cc}.dots i.on{background:var(--g)}
 .ga{position:absolute;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.9);color:var(--ink);font-size:20px;line-height:1;display:none;padding:0}
 .ga.l{left:4px}.ga.r{right:4px}
-@media(hover:hover){.ph.gal:hover .ga{display:block}}
+@media(hover:hover){.ga{display:block;opacity:.75}.ph.gal:hover .ga{opacity:1}.gs img{cursor:pointer}}
 </style>
 <!-- Yandex.Metrika counter -->
 <script>(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js','ym');
@@ -360,6 +360,6 @@ if(PRICE_CSV.startsWith('http'))fetch(PRICE_CSV+(PRICE_CSV.includes('?')?'&':'?'
 <script>(()=>{const h=document.querySelector('.top'),s=()=>document.documentElement.style.setProperty('--hh',h.offsetHeight+'px');s();addEventListener('resize',s);window.ResizeObserver&&new ResizeObserver(s).observe(h)})();</script>
 <script>(()=>{const dots=g=>{const s=g.querySelector('.gs'),k=Math.round(s.scrollLeft/s.clientWidth);g.querySelectorAll('.dots i').forEach((d,j)=>d.classList.toggle('on',j===k))};
 document.addEventListener('scroll',e=>{const g=e.target.closest&&e.target.closest('.gal');if(g)dots(g)},true);
-document.addEventListener('click',e=>{const b=e.target.closest('.ga');if(!b)return;e.preventDefault();e.stopPropagation();const s=b.parentNode.querySelector('.gs');s.scrollBy({left:(b.classList.contains('l')?-1:1)*s.clientWidth,behavior:'smooth'})},true)})();</script>
+document.addEventListener('click',e=>{const im=e.target.closest('.gs img');if(im){const s=im.parentNode,n=s.children.length,k=Math.round(s.scrollLeft/s.clientWidth);s.scrollTo({left:((k+1)%n)*s.clientWidth,behavior:'smooth'});return}const b=e.target.closest('.ga');if(!b)return;e.preventDefault();e.stopPropagation();const s=b.parentNode.querySelector('.gs');s.scrollBy({left:(b.classList.contains('l')?-1:1)*s.clientWidth,behavior:'smooth'})},true)})();</script>
 </body>
 </html>
