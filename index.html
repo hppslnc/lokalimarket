@@ -238,8 +238,17 @@ const fmt=n=>(Math.round(n*100)/100).toLocaleString('ru-RU',{maximumFractionDigi
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let how='Доставка';
 const byName={};D.forEach((x,i)=>{byName[x.n+'|'+x.u]=i});
-const toNames=c=>{const o={};for(const i in c)o[D[i].n+'|'+D[i].u]=c[i];return o};
-const fromNames=o=>{const c={};for(const k in (o||{}))if(k in byName&&D[byName[k]].p)c[byName[k]]=o[k];return c};
+// Товар с ценой за кг/л, который отгружается целой тарой (мешок 12,5 кг, коробка 13,5 кг, в коробке 12 л): в корзине считаем тару
+const PKW=x=>{if(!/^(1\s*)?(кг|л)$/i.test(String(x.u||'').trim()))return null;const m=String(x.pk||'').match(/^(?:в\s+)?(мешок|коробк[ае]|брикет|пакет)\s+(\d+(?:[.,]\d+)?)\s*(кг|л)(?![а-яё])/i);if(!m)return null;
+  const w=parseFloat(m[2].replace(',','.'));if(!(w>1))return null;const t=m[1].toLowerCase().slice(0,3);
+  return {w,e:m[3].toLowerCase(),s:{'меш':'меш.','кор':'кор.','бри':'брик.','пак':'пак.'}[t],f:{'меш':'мешок','кор':'коробку','бри':'брикет','пак':'пакет'}[t]}};
+const nf=v=>String(Math.round(v*100)/100).replace('.',',');
+const LS=i=>{const k=PKW(D[i]);return num(D[i].p)*(k?k.w:1)*cart[i]};
+const QS=i=>{const x=D[i],q=cart[i],k=PKW(x),u=String(x.u||'').trim();if(k)return `${nf(q)} ${k.s} (${nf(q*k.w)} ${k.e})`;return /^[а-яё]+\.?$/i.test(u)?`${nf(q)} ${u}`:`${nf(q)} × ${u}`};
+const PER=x=>{const k=PKW(x);return k&&x.p?`≈${fmt(Math.round(num(x.p)*k.w))} за ${k.f}`:x.per};
+const ck=i=>D[i].n+'|'+D[i].u+(PKW(D[i])?'|тара':'');
+const toNames=c=>{const o={};for(const i in c)o[ck(i)]=c[i];return o};
+const fromNames=o=>{const c={};for(const k in (o||{})){const b=k.replace(/\|тара$/,'');if(b in byName){const i=byName[b];if(D[i].p&&ck(i)===k)c[i]=o[k]}}return c};
 let cart=fromNames(store.get('lm_cart2',{})),dept='',grp='',q='';
 const saveCart=()=>store.set('lm_cart2',toNames(cart));
 const FREE=5000;
@@ -272,7 +281,7 @@ const ctl=i=>qty(i)?`<button class="s" data-a="-" data-i="${i}" aria-label="Ме
 const NF='<span class="nf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/></svg>Фото скоро появится<small>ЛОКАЛИ МАРКЕТ</small></span>';
 const ASK=x=>`<a class="ask" target="_blank" rel="noopener" href="https://wa.me/79380193003?text=${encodeURIComponent('Здравствуйте! Подскажите цену: '+x.n+(x.u?' ('+x.u+')':''))}">Узнать цену</a>`;
 function PH(x){const a=x.im&&x.im.length?x.im:(x.img?[x.img]:[]);if(a.length<2)return `<div class="ph">${a[0]?`<img loading="lazy" alt="" src="${a[0]}">`:NF}</div>`;return `<div class="ph gal"><div class="gs">${a.map(s=>`<img loading="lazy" alt="" src="${s}">`).join('')}</div><button class="ga l" aria-label="Предыдущее фото">‹</button><button class="ga r" aria-label="Следующее фото">›</button><div class="dots">${a.map((_,k)=>`<i${k?'':' class="on"'}></i>`).join('')}</div></div>`}
-function card(x,i){return `<article class="card">${x.b?`<span class="bd${x.b==='НОВИНКА'?' n':''}">${esc(x.b)}</span>`:''}${PH(x)}<div class="nm">${esc(x.sn||x.n)}</div>${PK(x)?`<div class="pk">${esc(PK(x))}</div>`:''}${x.p?`<div class="pr"><b>${esc(x.p)} ₽</b><span>${esc(UL(x.u))}</span></div>${x.per?`<div class="per">${esc(x.per)}</div>`:''}<div class="q" data-q="${i}">${ctl(i)}</div>`:`<div class="pr"><b class="soon">Цена скоро появится</b><span>${esc(UL(x.u))}</span></div><div class="q">${ASK(x)}</div>`}</article>`}
+function card(x,i){return `<article class="card">${x.b?`<span class="bd${x.b==='НОВИНКА'?' n':''}">${esc(x.b)}</span>`:''}${PH(x)}<div class="nm">${esc(x.sn||x.n)}</div>${PK(x)?`<div class="pk">${esc(PK(x))}</div>`:''}${x.p?`<div class="pr"><b>${esc(x.p)} ₽</b><span>${esc(UL(x.u))}</span></div>${PER(x)?`<div class="per">${esc(PER(x))}</div>`:''}<div class="q" data-q="${i}">${ctl(i)}</div>`:`<div class="pr"><b class="soon">Цена скоро появится</b><span>${esc(UL(x.u))}</span></div><div class="q">${ASK(x)}</div>`}</article>`}
 const IC={t:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/></svg>',c:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',d:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/></svg>'};
 const pickImg=(...ns)=>ns.map(n=>D.find(x=>x.img&&x.n.startsWith(n))).filter(Boolean).map(x=>x.img);
 const deptImg=d=>{const xs=D.filter(x=>x.d===d&&x.img);return (xs.find(x=>x.b==='ХИТ')||xs[0]||{}).img||''};
@@ -298,7 +307,7 @@ function render(){
   list.innerHTML=h||`<div class="empty">Ничего не нашли. Напишите нам в WhatsApp — подберём.</div>`;
 }
 function setQ(i,v){v=Math.max(0,Math.round(v*100)/100);if(v)cart[i]=v;else delete cart[i];saveCart();for(const c of document.querySelectorAll(`[data-q="${i}"]`))c.innerHTML=ctl(i);bar();if(sheet.classList.contains('on')||mq.matches)lines();}
-function bar(){const ks=Object.keys(cart);const s=ks.reduce((a,i)=>a+num(D[i].p)*cart[i],0);
+function bar(){const ks=Object.keys(cart);const s=ks.reduce((a,i)=>a+LS(i),0);
   document.getElementById('cartbar').classList.toggle('on',ks.length>0);
   document.getElementById('cbN').textContent=`Корзина · ${ks.length} поз.`;document.getElementById('cbS').textContent=fmt(s);
   document.getElementById('sum').textContent=fmt(s);
@@ -309,14 +318,14 @@ function rep(){const el=document.getElementById('rep');const L=store.get('lm_las
   el.innerHTML=`<div class="rep"><div><b>Повторить прошлый заказ?</b><small>${esc(L.date)} · ${n} поз.</small></div><button type="button" id="repB">Повторить</button></div>`;
   document.getElementById('repB').onclick=()=>{cart=c;saveCart();render();bar();lines();if(!mq.matches)sheet.classList.add('on')};}
 const sheet=document.getElementById('sheet');
-function lines(){const ks=Object.keys(cart);document.getElementById('lines').innerHTML=ks.length?ks.map(i=>{const x=D[i];return `<div class="li">${x.img?`<img alt="" src="${x.img}">`:`<span></span>`}<div class="t">${esc(x.sn||x.n)}<small>${esc(x.p)} ₽ ${esc(UL(x.u))}</small></div><div class="q" id="l${i}">${ctl(i)}</div></div>`}).join(''):'<p class="empty-c">Корзина пуста. Нажмите «В корзину» у нужного товара.</p>';upd();}
+function lines(){const ks=Object.keys(cart);document.getElementById('lines').innerHTML=ks.length?ks.map(i=>{const x=D[i];return `<div class="li">${x.img?`<img alt="" src="${x.img}">`:`<span></span>`}<div class="t">${esc(x.sn||x.n)}<small>${esc(x.p)} ₽ ${esc(UL(x.u))}${PKW(x)?` · ${esc(PER(x))} ${esc(nf(PKW(x).w)+' '+PKW(x).e)}`:''}</small></div><div class="q" id="l${i}">${ctl(i)}</div></div>`}).join(''):'<p class="empty-c">Корзина пуста. Нажмите «В корзину» у нужного товара.</p>';upd();}
 
 const F=['fPt','fAd','fTel','fCm'].map(id=>document.getElementById(id));
 const saved=store.get('lm_form',{});F.forEach(f=>{if(saved[f.id])f.value=saved[f.id]});
 function msg(){const ks=Object.keys(cart);const [pt,ad,tel,cm]=F.map(f=>f.value.trim());
   let t=`Заявка с сайта\nТочка: ${pt}\nАдрес: ${ad}\nТелефон: ${tel}\nПолучение: ${how}\n\n`;
-  t+=ks.map((i,n)=>`${n+1}. ${D[i].n} — ${String(cart[i]).replace('.',',')} × ${D[i].u}`).join('\n');
-  t+=`\n\nИтого примерно: ${fmt(ks.reduce((a,i)=>a+num(D[i].p)*cart[i],0))}`;if(cm)t+=`\nКомментарий: ${cm}`;return t;}
+  t+=ks.map((i,n)=>`${n+1}. ${D[i].n} — ${QS(i)}`).join('\n');
+  t+=`\n\nИтого примерно: ${fmt(ks.reduce((a,i)=>a+LS(i),0))}`;if(cm)t+=`\nКомментарий: ${cm}`;return t;}
 const send=document.getElementById('send'),err=document.getElementById('err');
 function upd(){send.href=`https://wa.me/${WA}?text=${encodeURIComponent(msg())}`;const s={};F.forEach(f=>s[f.id]=f.value);store.set('lm_form',s);}
 F.forEach(f=>f.addEventListener('input',()=>{err.textContent='';upd()}));
