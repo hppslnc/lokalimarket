@@ -71,7 +71,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 <body>
 <header class="top"><div class="w">
   <h1>Бланк заказа «39 донатс»</h1>
-  <p>Локали Маркет · выберите точку, отметьте количество и отправьте заявку в вашу группу</p>
+  <p>Локали Маркет · выберите точку, отметьте количество и отправьте заявку в ваш чат с Локали Маркет</p>
   <div class="pts" id="pts"></div>
 </div></header>
 <div class="bar"><div>
@@ -95,7 +95,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     <button class="btn ghost" id="cl" type="button">Назад</button>
     <button class="btn go" id="send" type="button">Отправить в WhatsApp</button>
   </div>
-  <div class="hint">Откроется WhatsApp с готовым текстом. Выберите вашу общую группу с Локали Маркет и нажмите «Отправить». Текст заявки также скопирован, его можно просто вставить.</div>
+  <div class="hint">Откроется WhatsApp, ваш чат с Локали Маркет, с готовым текстом. Нажмите «Отправить». Текст заявки также скопирован, его можно просто вставить.</div>
 </div></dialog>
 <div class="toast" id="toast"></div>
 <script>
@@ -156,8 +156,8 @@ $('#cl').onclick=()=>$('#dlg').close();
 $('#send').onclick=async()=>{const t=msg();ls.set(PFX+'_who',$('#who').value.trim());
   try{await navigator.clipboard.writeText(t)}catch(e){}
   ls.set(PFX+'_last_'+pt,cart());carts[pt]={};save();
-  window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank');
-  $('#dlg').close();draw();info();toast('Заявка готова, выберите группу в WhatsApp')};
+  window.open('https://wa.me/79380193003?text='+encodeURIComponent(t),'_blank');
+  $('#dlg').close();draw();info();toast('Заявка готова, отправьте её в WhatsApp')};
 $('#rep').onclick=()=>{const l=ls.get(PFX+'_last_'+pt,null);if(!l)return;carts[pt]={...l};save();view='sel';drawChips();draw();info();toast('Подставлен прошлый заказ, проверьте количество')};
 drawPts();drawChips();draw();info();
 </script>
