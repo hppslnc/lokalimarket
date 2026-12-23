@@ -150,7 +150,7 @@ function msg(){const p=PTS.find(x=>x.id===pt),c=cart();
   const who=$('#who').value.trim(),cm=$('#cm').value.trim();
   return `*Заявка «Дади пицца»*\n*Точка: ${p.full}*\n*Адрес: ${p.a}*\n`+(API?`Номер: ${NO}\n`:'')+(who?`Заказал: ${who}\n`:'')+`Способ получения: доставка\n\n${lines.join('\n')}\n\nВсего позиций: ${lines.length}`+(cm?`\nКомментарий: ${cm}`:'')}
 // Заявка сразу уходит и в iiko: сервер создаёт непроведённую накладную с номером NO. Адрес пустой — только WhatsApp.
-const API='',SLUG=location.pathname.split('/').filter(x=>x&&!x.includes('.')).pop();let NO='';
+const API='https://script.google.com/macros/s/AKfycbzjcMYTY7XDzqRnLlZHMMp9mEpYNx3pOiXepdfSAEIWDcFB3xB9LQ8iriJyO8-_rd1Yfg/exec',SLUG=location.pathname.split('/').filter(x=>x&&!x.includes('.')).pop();let NO='';
 const newNo=()=>{const d=new Date(),A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return PFX.toUpperCase()+'-'+String(d.getDate()).padStart(2,'0')+String(d.getMonth()+1).padStart(2,'0')+'-'+[...crypto.getRandomValues(new Uint8Array(5))].map(x=>A[x%32]).join('')};
 const dropQ=id=>ls.set(PFX+'_queue',ls.get(PFX+'_queue',[]).filter(x=>x.id!==id));
 async function push(z,n=0){try{const r=await(await fetch(API,{method:'POST',body:JSON.stringify(z),keepalive:true})).json();if(r.ok||!r.retry)return dropQ(z.id)}catch(e){}
