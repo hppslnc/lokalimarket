@@ -63,6 +63,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .pre{white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:10px;font-size:13px;max-height:34vh;overflow:auto;margin-top:10px;border:1px solid var(--line)}
 .dl .acts{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
 .dl .acts .btn{flex:1}
+.dop{border:1.5px solid var(--acc);border-radius:12px;padding:10px;font-size:14px}.dop[hidden]{display:none}
 .hint{font-size:13px;color:var(--mute);margin-top:8px}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--g);color:#fff;padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px;opacity:0;transition:.2s;pointer-events:none;z-index:30}
 .toast.s{opacity:1}
@@ -86,6 +87,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 </div></div>
 <dialog id="dlg"><div class="dl">
   <h3>Заявка: <span id="dPt"></span></h3>
+  <div class="dop" id="dop" hidden>Сегодня вы уже отправляли заявку <span id="dopNo"></span>. <b>Эта заявка добавится к ней</b>, укажите только то, чего не хватает.</div>
   <label for="who">Кто заказывает (имя)</label>
   <input id="who" autocomplete="name">
   <label for="cm">Комментарий (необязательно)</label>
@@ -156,10 +158,11 @@ function msg(){const p=PTS.find(x=>x.id===pt),c=cart();
   const who=$('#who').value.trim(),cm=$('#cm').value.trim();
   return `*Заявка «39 донатс»*\n*Точка: ${p.full}*\n*Адрес: ${p.a}*\n`+(API?(dopK()?`*Доп. заказ* к заявке ${dopK()}\n`:`Номер: ${NO}\n`):'')+(who?`Заказал: ${who}\n`:'')+`Способ получения: доставка\n\n${lines.join('\n')}\n\nВсего позиций: ${lines.length}`+(cm?`\nКомментарий: ${cm}`:'')}
 // Заявка сразу уходит и в iiko: сервер создаёт непроведённую накладную с номером NO. Адрес пустой — только WhatsApp.
-const API='',SLUG=location.pathname.split('/').filter(x=>x&&!x.includes('.')).pop();let NO='';
+const API='https://script.google.com/macros/s/AKfycbzjcMYTY7XDzqRnLlZHMMp9mEpYNx3pOiXepdfSAEIWDcFB3xB9LQ8iriJyO8-_rd1Yfg/exec',SLUG=location.pathname.split('/').filter(x=>x&&!x.includes('.')).pop();let NO='';
 const newNo=()=>{const d=new Date(),A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return PFX.toUpperCase()+'-'+String(d.getDate()).padStart(2,'0')+String(d.getMonth()+1).padStart(2,'0')+'-'+[...crypto.getRandomValues(new Uint8Array(5))].map(x=>A[x%32]).join('')};
-// вторая заявка этой точки за день — доп. заказ: только WhatsApp, накладную не создаём
+// вторая заявка этой точки за день: доп. заказ, только WhatsApp, накладную не создаём
 const today=()=>new Date().toLocaleDateString('ru'),dopK=()=>{const f=ls.get(PFX+'_first_'+pt,null);return f&&f.d===today()?f.no:''};
+function drawDop(){const no=API?dopK():'';$('#dop').hidden=!no;$('#dopNo').textContent=no;$('#pre').textContent=msg()}
 const dropQ=id=>ls.set(PFX+'_queue',ls.get(PFX+'_queue',[]).filter(x=>x.id!==id));
 async function push(z,n=0){try{const r=await(await fetch(API,{method:'POST',body:JSON.stringify(z),keepalive:true})).json();if(r.ok||!r.retry)return dropQ(z.id)}catch(e){}
   if(n<2)setTimeout(()=>push(z,n+1),n?60000:15000)}
@@ -167,7 +170,7 @@ if(API)for(const x of ls.get(PFX+'_queue',[]))Date.now()-x.at<18e5?push(x.z):dro
 function toIiko(){if(!API||dopK())return;ls.set(PFX+'_first_'+pt,{d:today(),no:NO});const c=cart(),z={slug:SLUG,id:NO,pt,who:$('#who').value.trim(),cm:$('#cm').value.trim(),items:Object.keys(c).filter(k=>BY[k]).map(k=>({n:BY[k].n,q:c[k],u:unitOf(BY[k])}))};
   ls.set(PFX+'_queue',[...ls.get(PFX+'_queue',[]),{id:NO,at:Date.now(),z}]);push(z)}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('s');setTimeout(()=>e.classList.remove('s'),2200)}
-$('#go').onclick=()=>{NO=newNo();$('#dPt').textContent=PTS.find(x=>x.id===pt).full;$('#who').value=ls.get(PFX+'_who','');$('#cm').value='';$('#pre').textContent=msg();$('#dlg').showModal()};
+$('#go').onclick=()=>{NO=newNo();$('#dPt').textContent=PTS.find(x=>x.id===pt).full;$('#who').value=ls.get(PFX+'_who','');$('#cm').value='';drawDop();$('#dlg').showModal()};
 ['who','cm'].forEach(id=>$('#'+id).oninput=()=>{$('#pre').textContent=msg()});
 $('#cl').onclick=()=>$('#dlg').close();
 $('#send').onclick=async()=>{const t=msg();toIiko();ls.set(PFX+'_who',$('#who').value.trim());
