@@ -377,7 +377,7 @@ async function push(z,n=0){try{const r=await(await fetch(API,{method:'POST',body
   if(n<2)setTimeout(()=>push(z,n+1),n?60000:15000)}
 if(API)for(const x of store.get('lm_queue',[]))Date.now()-x.at<18e5?push(x.z):dropQ(x.id);
 function toIiko(){if(!API||prev())return;
-  const z={slug:'sait',pt:'sait',id:NO,tochka:F[0].value.trim(),adres:F[1].value.trim(),how,cm:F[3].value.trim(),
+  const z={slug:'sait',pt:'sait',id:NO,tochka:F[0].value.trim(),adres:F[1].value.trim(),how,cm:['тел. '+F[2].value.trim(),F[3].value.trim()].filter(Boolean).join('; '),
     items:Object.keys(cart).map(i=>{const x=D[i],k=PKW(x);return {n:x.n,u:x.u,q:Math.round(cart[i]*(k?k.w:1)*1000)/1000}})};
   const s=sent();s.p[ptKey()]={no:NO,c:JSON.stringify(toNames(cart))};store.set('lm_day',s);
   store.set('lm_queue',[...store.get('lm_queue',[]),{id:NO,at:Date.now(),z}]);push(z);NO=newNo()}
