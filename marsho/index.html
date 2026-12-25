@@ -167,7 +167,7 @@ const dropQ=id=>ls.set(PFX+'_queue',ls.get(PFX+'_queue',[]).filter(x=>x.id!==id)
 async function push(z,n=0){try{const r=await(await fetch(API,{method:'POST',body:JSON.stringify(z),keepalive:true})).json();if(r.ok||!r.retry)return dropQ(z.id)}catch(e){}
   if(n<2)setTimeout(()=>push(z,n+1),n?60000:15000)}
 if(API)for(const x of ls.get(PFX+'_queue',[]))Date.now()-x.at<18e5?push(x.z):dropQ(x.id);
-function toIiko(){if(!API||dopK())return;ls.set(PFX+'_first_'+pt,{d:today(),no:NO});const c=cart(),z={slug:SLUG,id:NO,pt,who:$('#who').value.trim(),cm:$('#cm').value.trim(),items:Object.keys(c).filter(k=>BY[k]).map(k=>({n:BY[k].n,q:c[k],u:unitOf(BY[k])}))};
+function toIiko(){if(!API||dopK())return;ls.set(PFX+'_first_'+pt,{d:today(),no:NO});const c=cart(),z={slug:SLUG,id:NO,pt,who:$('#who').value.trim(),cm:$('#cm').value.trim(),items:Object.keys(c).filter(k=>BY[k]).sort((a,b)=>(BY[a].d+a).localeCompare(BY[b].d+b)).map(k=>({n:BY[k].n,q:c[k],u:unitOf(BY[k])}))};
   ls.set(PFX+'_queue',[...ls.get(PFX+'_queue',[]),{id:NO,at:Date.now(),z}]);push(z)}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('s');setTimeout(()=>e.classList.remove('s'),2200)}
 $('#go').onclick=()=>{NO=newNo();$('#dPt').textContent=PTS.find(x=>x.id===pt).full;$('#who').value=ls.get(PFX+'_who','');$('#cm').value='';drawDop();$('#dlg').showModal()};
