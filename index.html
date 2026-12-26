@@ -371,21 +371,23 @@ const saved=store.get('lm_form',{});F.forEach(f=>{if(saved[f.id])f.value=saved[f
 // Заявка сразу уходит и в iiko: сервер создаёт непроведённую накладную с номером NO на «Прочие покупатели». Адрес пустой — только WhatsApp.
 const API='https://script.google.com/macros/s/AKfycbzjcMYTY7XDzqRnLlZHMMp9mEpYNx3pOiXepdfSAEIWDcFB3xB9LQ8iriJyO8-_rd1Yfg/exec';
 const newNo=()=>{const d=new Date(),A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return 'LM-'+String(d.getDate()).padStart(2,'0')+String(d.getMonth()+1).padStart(2,'0')+'-'+[...crypto.getRandomValues(new Uint8Array(5))].map(x=>A[x%32]).join('')};
-let NO=newNo();
+let NO=newNo(),NOM='';
+// короткий номер ЛМ0001 выдаёт сервер (общий счёт с бланками); не ответил за 4 секунды — заявка уходит с длинным номером NO
+async function getNom(){try{const c=new AbortController();setTimeout(()=>c.abort(),4000);const r=await(await fetch(API,{method:'POST',body:JSON.stringify({nomer:1,slug:'sait',id:NO}),signal:c.signal})).json();return r.nomer||''}catch(e){return ''}}
 const today=()=>new Date().toLocaleDateString('ru'),ptKey=()=>F[0].value.toLowerCase().replace(/[^а-яёa-z0-9]+/g,' ').trim();
 const sent=()=>{const s=store.get('lm_day',null);return s&&s.d===today()?s:{d:today(),p:{}}};
 // заявка этой точки за сегодня: тот же состав — повторное нажатие (номер прежний), другой — доп. заказ (только WhatsApp)
 const prev=()=>{const p=sent().p[ptKey()];return p?{no:p.no,same:p.c===JSON.stringify(toNames(cart))}:null};
-const headNo=()=>{if(!API)return '';const p=prev();return p&&!p.same?`Доп. заказ к заявке ${p.no}\n`:`Номер: ${p?p.no:NO}\n`};
+const headNo=()=>{if(!API)return '';const p=prev();return p&&!p.same?`Доп. заказ к заявке ${p.no}\n`:`Номер: ${p?p.no:NOM||NO}\n`};
 const dropQ=id=>store.set('lm_queue',store.get('lm_queue',[]).filter(x=>x.id!==id));
 async function push(z,n=0){try{const r=await(await fetch(API,{method:'POST',body:JSON.stringify(z),keepalive:true})).json();if(r.ok||!r.retry)return dropQ(z.id)}catch(e){}
   if(n<2)setTimeout(()=>push(z,n+1),n?60000:15000)}
 if(API)for(const x of store.get('lm_queue',[]))Date.now()-x.at<18e5?push(x.z):dropQ(x.id);
 function toIiko(){if(!API||prev())return;
-  const z={slug:'sait',pt:'sait',id:NO,tochka:F[0].value.trim(),adres:F[1].value.trim(),how,cm:['тел. '+F[2].value.trim(),F[3].value.trim()].filter(Boolean).join('; '),
+  const z={slug:'sait',pt:'sait',id:NO,nom:NOM||undefined,tochka:F[0].value.trim(),adres:F[1].value.trim(),how,cm:['тел. '+F[2].value.trim(),F[3].value.trim()].filter(Boolean).join('; '),
     items:Object.keys(cart).map(i=>{const x=D[i],k=PKW(x);return {n:x.n,u:x.u,q:Math.round(cart[i]*(k?k.w:1)*1000)/1000}})};
-  const s=sent();s.p[ptKey()]={no:NO,c:JSON.stringify(toNames(cart))};store.set('lm_day',s);
-  store.set('lm_queue',[...store.get('lm_queue',[]),{id:NO,at:Date.now(),z}]);push(z);NO=newNo()}
+  const s=sent();s.p[ptKey()]={no:NOM||NO,c:JSON.stringify(toNames(cart))};store.set('lm_day',s);
+  store.set('lm_queue',[...store.get('lm_queue',[]),{id:NO,at:Date.now(),z}]);push(z);NO=newNo();NOM=''}
 function msg(){const ks=Object.keys(cart);const [pt,ad,tel,cm]=F.map(f=>f.value.trim());
   let t=`Заявка с сайта\n${headNo()}Точка: ${pt}\nАдрес: ${ad}\nТелефон: ${tel}\nПолучение: ${how}\n\n`;
   t+=ks.map((i,n)=>`${n+1}. ${D[i].n} — ${QS(i)}`).join('\n');
@@ -394,10 +396,20 @@ const send=document.getElementById('send'),err=document.getElementById('err');
 function upd(){const p=API?prev():null,dp=document.getElementById('dop');dp.hidden=!p||p.same||!Object.keys(cart).length;if(!dp.hidden)dp.textContent=`Сегодня вы уже отправляли заявку ${p.no}. Эта заявка добавится к ней, укажите только то, чего не хватает.`;
   send.href=`https://wa.me/${WA}?text=${encodeURIComponent(msg())}`;const s={};F.forEach(f=>s[f.id]=f.value);store.set('lm_form',s);}
 F.forEach(f=>f.addEventListener('input',()=>{err.textContent='';upd()}));
-send.addEventListener('click',e=>{const miss=[];if(!Object.keys(cart).length)miss.push('товары');if(!F[0].value.trim())miss.push('название точки');if(how==='Доставка'&&!F[1].value.trim())miss.push('адрес');if(!F[2].value.trim())miss.push('телефон');
-  if(miss.length){e.preventDefault();err.textContent='Укажите: '+miss.join(', ');}else{upd();goal('order');store.set('lm_last',{date:new Date().toLocaleDateString('ru-RU'),items:toNames(cart)});toIiko();
-    // корзину очищаем, чтобы доп. заказ не повторил весь прошлый; чуть позже, чтобы успела открыться ссылка
-    if(API)setTimeout(()=>{cart={};saveCart();render();bar();lines()},1500);}});
+let busy=false;
+const clearCart=()=>{cart={};saveCart();render();bar();lines()};
+const done=()=>{goal('order');store.set('lm_last',{date:new Date().toLocaleDateString('ru-RU'),items:toNames(cart)});toIiko()};
+send.addEventListener('click',async e=>{if(busy){e.preventDefault();return}
+  const miss=[];if(!Object.keys(cart).length)miss.push('товары');if(!F[0].value.trim())miss.push('название точки');if(how==='Доставка'&&!F[1].value.trim())miss.push('адрес');if(!F[2].value.trim())miss.push('телефон');
+  if(miss.length){e.preventDefault();err.textContent='Укажите: '+miss.join(', ');return}
+  upd();
+  // повтор и доп. заказ номер не получают; корзину очищаем, чтобы доп. заказ не повторил весь прошлый (позже, чтобы успела открыться ссылка)
+  if(!API||prev()){done();if(API)setTimeout(clearCart,1500);return}
+  e.preventDefault();busy=true;const t=send.innerHTML;send.textContent='Готовим номер заявки…';sheet.inert=true;
+  NOM=await getNom();upd();const url=send.href;done();clearCart();
+  send.innerHTML=t;sheet.inert=false;busy=false;
+  err.innerHTML=`Заявка готова. Если WhatsApp не открылся, <a href="${esc(url)}">нажмите здесь</a>.`;
+  err.scrollIntoView({block:"nearest"});location.href=url;});
 document.getElementById('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;how=b.dataset.v;for(const x of e.currentTarget.children)x.setAttribute('aria-pressed',x===b);upd();bar();});
 const goal=g=>{try{window.ym&&ym(114894015,'reachGoal',g)}catch(_){}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const i=b.dataset.i;if(b.classList.contains('add'))goal('cart');const s=STEP(i),q=qty(i);setQ(i,q+(b.dataset.a==='+'?s:-s));});
