@@ -156,9 +156,9 @@ $('#list').onchange=e=>{if(e.target.tagName!=='INPUT')return;const row=e.target.
 function msg(){const p=PTS.find(x=>x.id===pt),c=cart();
   const lines=Object.keys(c).filter(k=>BY[k]).sort((a,b)=>(BY[a].d+a).localeCompare(BY[b].d+b)).map((k,i)=>`${i+1}. ${BY[k].n} — ${fmt(c[k])} ${unitOf(BY[k])}`);
   const who=$('#who').value.trim(),cm=$('#cm').value.trim();
-  return `*Заявка «Кофейня Маршо»*\n*Точка: ${p.full}*\n*Адрес: ${p.a}*\n`+(API?(dopK()?`*Доп. заказ* к заявке ${dopK()}\n`:`Номер: ${NO}\n`):'')+(who?`Заказал: ${who}\n`:'')+`Способ получения: доставка\n\n${lines.join('\n')}\n\nВсего позиций: ${lines.length}`+(cm?`\nКомментарий: ${cm}`:'')}
+  return `*Заявка «Кофейня Маршо»*\n*Точка: ${p.full}*\n*Адрес: ${p.a}*\n`+(API?(dopK()?`*Доп. заказ* к заявке ${dopK()}\n`:`Номер: ${NOM||NO}\n`):'')+(who?`Заказал: ${who}\n`:'')+`Способ получения: доставка\n\n${lines.join('\n')}\n\nВсего позиций: ${lines.length}`+(cm?`\nКомментарий: ${cm}`:'')}
 // Заявка сразу уходит и в iiko: сервер создаёт непроведённую накладную с номером NO. Адрес пустой — только WhatsApp.
-const API='https://script.google.com/macros/s/AKfycbzjcMYTY7XDzqRnLlZHMMp9mEpYNx3pOiXepdfSAEIWDcFB3xB9LQ8iriJyO8-_rd1Yfg/exec',SLUG=location.pathname.split('/').filter(x=>x&&!x.includes('.')).pop();let NO='';
+const API='https://script.google.com/macros/s/AKfycbzjcMYTY7XDzqRnLlZHMMp9mEpYNx3pOiXepdfSAEIWDcFB3xB9LQ8iriJyO8-_rd1Yfg/exec',SLUG=location.pathname.split('/').filter(x=>x&&!x.includes('.')).pop();let NO='',NOM='';
 const newNo=()=>{const d=new Date(),A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return PFX.toUpperCase()+'-'+String(d.getDate()).padStart(2,'0')+String(d.getMonth()+1).padStart(2,'0')+'-'+[...crypto.getRandomValues(new Uint8Array(5))].map(x=>A[x%32]).join('')};
 // вторая заявка этой точки за день: доп. заказ, только WhatsApp, накладную не создаём
 const today=()=>new Date().toLocaleDateString('ru'),dopK=()=>{const f=ls.get(PFX+'_first_'+pt,null);return f&&f.d===today()?f.no:''};
@@ -167,16 +167,20 @@ const dropQ=id=>ls.set(PFX+'_queue',ls.get(PFX+'_queue',[]).filter(x=>x.id!==id)
 async function push(z,n=0){try{const r=await(await fetch(API,{method:'POST',body:JSON.stringify(z),keepalive:true})).json();if(r.ok||!r.retry)return dropQ(z.id)}catch(e){}
   if(n<2)setTimeout(()=>push(z,n+1),n?60000:15000)}
 if(API)for(const x of ls.get(PFX+'_queue',[]))Date.now()-x.at<18e5?push(x.z):dropQ(x.id);
-function toIiko(){if(!API||dopK())return;ls.set(PFX+'_first_'+pt,{d:today(),no:NO});const c=cart(),z={slug:SLUG,id:NO,pt,who:$('#who').value.trim(),cm:$('#cm').value.trim(),items:Object.keys(c).filter(k=>BY[k]).sort((a,b)=>(BY[a].d+a).localeCompare(BY[b].d+b)).map(k=>({n:BY[k].n,q:c[k],u:unitOf(BY[k])}))};
+// короткий сквозной номер ЛМ0001 выдаёт скрипт; нет ответа за 4 с — остаётся длинный NO (он же id заявки)
+async function getNom(){if(!API||dopK())return '';const a=new AbortController(),t=setTimeout(()=>a.abort(),4000);
+  try{const r=await(await fetch(API,{method:'POST',body:JSON.stringify({nomer:1,slug:SLUG,id:NO}),signal:a.signal})).json();return r&&r.ok&&typeof r.nomer==='string'&&/^ЛМ\d+$/.test(r.nomer)?r.nomer:''}catch(e){return ''}finally{clearTimeout(t)}}
+function toIiko(){if(!API||dopK())return;ls.set(PFX+'_first_'+pt,{d:today(),no:NOM||NO});const c=cart(),z={slug:SLUG,id:NO,...(NOM?{nom:NOM}:{}),pt,who:$('#who').value.trim(),cm:$('#cm').value.trim(),items:Object.keys(c).filter(k=>BY[k]).sort((a,b)=>(BY[a].d+a).localeCompare(BY[b].d+b)).map(k=>({n:BY[k].n,q:c[k],u:unitOf(BY[k])}))};
   ls.set(PFX+'_queue',[...ls.get(PFX+'_queue',[]),{id:NO,at:Date.now(),z}]);push(z)}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('s');setTimeout(()=>e.classList.remove('s'),2200)}
-$('#go').onclick=()=>{NO=newNo();$('#dPt').textContent=PTS.find(x=>x.id===pt).full;$('#who').value=ls.get(PFX+'_who','');$('#cm').value='';drawDop();$('#dlg').showModal()};
+$('#go').onclick=()=>{NO=newNo();NOM='';$('#dPt').textContent=PTS.find(x=>x.id===pt).full;$('#who').value=ls.get(PFX+'_who','');$('#cm').value='';drawDop();$('#dlg').showModal()};
 ['who','cm'].forEach(id=>$('#'+id).oninput=()=>{$('#pre').textContent=msg()});
 $('#cl').onclick=()=>$('#dlg').close();
-$('#send').onclick=async()=>{const t=msg();toIiko();ls.set(PFX+'_who',$('#who').value.trim());
+$('#send').onclick=async()=>{const b=$('#send');if(b.disabled)return;b.disabled=true;const bt=b.textContent;b.textContent='Получаем номер…';
+  NOM=await getNom();b.disabled=false;b.textContent=bt;const t=msg();toIiko();ls.set(PFX+'_who',$('#who').value.trim());
   try{await navigator.clipboard.writeText(t)}catch(e){}
   ls.set(PFX+'_last_'+pt,cart());carts[pt]={};save();
-  window.open('https://wa.me/79380193003?text='+encodeURIComponent(t),'_blank');
+  const url='https://wa.me/79380193003?text='+encodeURIComponent(t);if(!window.open(url,'_blank'))location.href=url;
   $('#dlg').close();draw();info();toast('Заявка готова, отправьте её в WhatsApp')};
 $('#rep').onclick=()=>{const l=ls.get(PFX+'_last_'+pt,null);if(!l)return;carts[pt]={...l};save();view='sel';drawChips();draw();info();toast('Подставлен прошлый заказ, проверьте количество')};
 drawPts();drawChips();draw();info();
