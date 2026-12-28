@@ -372,8 +372,8 @@ const saved=store.get('lm_form',{});F.forEach(f=>{if(saved[f.id])f.value=saved[f
 const API='https://script.google.com/macros/s/AKfycbzjcMYTY7XDzqRnLlZHMMp9mEpYNx3pOiXepdfSAEIWDcFB3xB9LQ8iriJyO8-_rd1Yfg/exec';
 const newNo=()=>{const d=new Date(),A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return 'LM-'+String(d.getDate()).padStart(2,'0')+String(d.getMonth()+1).padStart(2,'0')+'-'+[...crypto.getRandomValues(new Uint8Array(5))].map(x=>A[x%32]).join('')};
 let NO=newNo(),NOM='';
-// короткий номер ЛМ0001 выдаёт сервер (общий счёт с бланками); не ответил за 4 секунды — заявка уходит с длинным номером NO
-async function getNom(){try{const c=new AbortController();setTimeout(()=>c.abort(),4000);const r=await(await fetch(API,{method:'POST',body:JSON.stringify({nomer:1,slug:'sait',id:NO}),signal:c.signal})).json();return r.nomer||''}catch(e){return ''}}
+// короткий номер ЛМ0001 выдаёт сервер (общий счёт с бланками); не ответил за 15 секунд — заявка уходит с длинным номером NO
+async function getNom(){try{const c=new AbortController();setTimeout(()=>c.abort(),15000);const r=await(await fetch(API,{method:'POST',body:JSON.stringify({nomer:1,slug:'sait',id:NO}),signal:c.signal})).json();return r.nomer||''}catch(e){return ''}}
 const today=()=>new Date().toLocaleDateString('ru'),ptKey=()=>F[0].value.toLowerCase().replace(/[^а-яёa-z0-9]+/g,' ').trim();
 const sent=()=>{const s=store.get('lm_day',null);return s&&s.d===today()?s:{d:today(),p:{}}};
 // заявка этой точки за сегодня: тот же состав — повторное нажатие (номер прежний), другой — доп. заказ (только WhatsApp)
@@ -396,6 +396,8 @@ const send=document.getElementById('send'),err=document.getElementById('err');
 function upd(){const p=API?prev():null,dp=document.getElementById('dop');dp.hidden=!p||p.same||!Object.keys(cart).length;if(!dp.hidden)dp.textContent=`Сегодня вы уже отправляли заявку ${p.no}. Эта заявка добавится к ней, укажите только то, чего не хватает.`;
   send.href=`https://wa.me/${WA}?text=${encodeURIComponent(msg())}`;const s={};F.forEach(f=>s[f.id]=f.value);store.set('lm_form',s);}
 F.forEach(f=>f.addEventListener('input',()=>{err.textContent='';upd()}));
+// будим сервер, когда клиент заполняет заявку, чтобы номер пришёл быстрее
+if(API)F[0].closest('.sheet').addEventListener('focusin',()=>fetch(API,{mode:'no-cors'}).catch(()=>{}),{once:true});
 let busy=false;
 const clearCart=()=>{cart={};saveCart();render();bar();lines()};
 const done=()=>{goal('order');store.set('lm_last',{date:new Date().toLocaleDateString('ru-RU'),items:toNames(cart)});toIiko()};
