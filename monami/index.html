@@ -173,7 +173,7 @@ async function getNom(){if(!API||dopK())return '';const a=new AbortController(),
 function toIiko(){if(!API||dopK())return;ls.set(PFX+'_first_'+pt,{d:today(),no:NOM||NO});const c=cart(),z={slug:SLUG,id:NO,...(NOM?{nom:NOM}:{}),pt,who:$('#who').value.trim(),cm:$('#cm').value.trim(),items:Object.keys(c).filter(k=>BY[k]).sort((a,b)=>(BY[a].d+a).localeCompare(BY[b].d+b)).map(k=>({n:BY[k].n,q:c[k],u:unitOf(BY[k])}))};
   ls.set(PFX+'_queue',[...ls.get(PFX+'_queue',[]),{id:NO,at:Date.now(),z}]);push(z)}
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('s');setTimeout(()=>e.classList.remove('s'),2200)}
-$('#go').onclick=()=>{NO=newNo();NOM='';$('#dPt').textContent=PTS.find(x=>x.id===pt).full;$('#who').value=ls.get(PFX+'_who','');$('#cm').value='';drawDop();$('#dlg').showModal()};
+$('#go').onclick=()=>{NO=newNo();NOM='';if(API&&!dopK())fetch(API,{mode:'no-cors'}).catch(()=>{});$('#dPt').textContent=PTS.find(x=>x.id===pt).full;$('#who').value=ls.get(PFX+'_who','');$('#cm').value='';drawDop();$('#dlg').showModal()};
 ['who','cm'].forEach(id=>$('#'+id).oninput=()=>{$('#pre').textContent=msg()});
 $('#cl').onclick=()=>$('#dlg').close();
 $('#send').onclick=async()=>{const b=$('#send');if(b.disabled)return;b.disabled=true;const bt=b.textContent;b.textContent='Получаем номер…';
