@@ -375,7 +375,7 @@ let NO=newNo(),NOM='';
 // короткий номер ЛМ0001 выдаёт сервер (общий счёт с бланками); не ответил за 15 секунд — заявка уходит с длинным номером NO
 async function getNom(){try{const c=new AbortController();setTimeout(()=>c.abort(),15000);const r=await(await fetch(API,{method:'POST',body:JSON.stringify({nomer:1,slug:'sait',id:NO}),signal:c.signal})).json();return r.nomer||''}catch(e){return ''}}
 // день отгрузки по Москве: с 15:00 — завтра, вместо воскресенья понедельник (как dataNakladnoy в скрипте)
-const otgr=(t=Date.now())=>{const m=new Date(t+108e5);if(m.getUTCHours()>=15)m.setUTCDate(m.getUTCDate()+1);if(!m.getUTCDay())m.setUTCDate(m.getUTCDate()+1);return m.toISOString().slice(0,10).split('-').reverse().join('.')};
+const NP=['12-31'],VH=['01-01'],otgr=(t=Date.now())=>{const m=new Date(t+108e5),k=()=>m.toISOString().slice(5,10);if(m.getUTCHours()>=15||NP.includes(k()))m.setUTCDate(m.getUTCDate()+1);while(!m.getUTCDay()||VH.includes(k()))m.setUTCDate(m.getUTCDate()+1);return m.toISOString().slice(0,10).split('-').reverse().join('.')};
 const ptKey=()=>F[0].value.toLowerCase().replace(/[^а-яёa-z0-9]+/g,' ').trim();
 const sent=()=>{const s=store.get('lm_day',null);return s&&s.d===otgr()?s:{d:otgr(),p:{}}};
 // заявка этой точки на тот же день отгрузки: тот же состав — повторное нажатие (номер прежний), другой — доп. заказ (только WhatsApp)
