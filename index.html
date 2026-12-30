@@ -383,8 +383,9 @@ const prev=()=>{const p=sent().p[ptKey()];return p?{no:p.no,same:p.c===JSON.stri
 const headNo=()=>{if(!API)return '';const p=prev();return p&&!p.same?`Доп. заказ к заявке ${p.no}\n`:`Номер: ${p?p.no:NOM||NO}\n`};
 const dropQ=id=>store.set('lm_queue',store.get('lm_queue',[]).filter(x=>x.id!==id));
 async function push(z,n=0){try{const r=await(await fetch(API,{method:'POST',body:JSON.stringify(z),keepalive:true})).json();if(r.ok||!r.retry)return dropQ(z.id)}catch(e){}
-  if(n<2)setTimeout(()=>push(z,n+1),n?60000:15000)}
-if(API)for(const x of store.get('lm_queue',[]))Date.now()-x.at<18e5?push(x.z):dropQ(x.id);
+  if(n<4)setTimeout(()=>push(z,n+1),[15e3,6e4,3e5,9e5][n])}
+// не дошла (плохая связь) — повторяем при каждом открытии и при появлении сети, до 3 часов
+const reQ=()=>{if(API)for(const x of store.get('lm_queue',[]))Date.now()-x.at<108e5?push(x.z,4):dropQ(x.id)};reQ();addEventListener('online',reQ);
 function toIiko(){if(!API||prev())return;
   const z={slug:'sait',pt:'sait',id:NO,nom:NOM||undefined,tochka:F[0].value.trim(),adres:F[1].value.trim(),how,cm:['тел. '+F[2].value.trim(),F[3].value.trim()].filter(Boolean).join('; '),
     items:Object.keys(cart).map(i=>{const x=D[i],k=PKW(x);return {n:x.n,u:x.u,q:Math.round(cart[i]*(k?k.w:1)*1000)/1000}})};
