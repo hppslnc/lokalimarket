@@ -162,7 +162,7 @@ const API='https://script.google.com/macros/s/AKfycbzjcMYTY7XDzqRnLlZHMMp9mEpYNx
 const newNo=()=>{const d=new Date(),A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';return PFX.toUpperCase()+'-'+String(d.getDate()).padStart(2,'0')+String(d.getMonth()+1).padStart(2,'0')+'-'+[...crypto.getRandomValues(new Uint8Array(5))].map(x=>A[x%32]).join('')};
 // вторая заявка этой точки за день: доп. заказ, только WhatsApp, накладную не создаём
 // дата отгрузки по Москве (как в скрипте): с 15:00 — завтра, воскресенье — понедельник
-const NP=['12-31'],VH=['01-01'],otgr=(t=Date.now())=>{const m=new Date(t+108e5),k=()=>m.toISOString().slice(5,10);if(m.getUTCHours()>=15||NP.includes(k()))m.setUTCDate(m.getUTCDate()+1);while(!m.getUTCDay()||VH.includes(k()))m.setUTCDate(m.getUTCDate()+1);return m.toISOString().slice(0,10).split('-').reverse().join('.')},today=otgr,dopK=()=>{const f=ls.get(PFX+'_first_'+pt,null);return f&&f.d===today()?f.no:''};
+const NP=[],VH=['01-01'],otgr=(t=Date.now())=>{const m=new Date(t+108e5),k=()=>m.toISOString().slice(5,10);if(m.getUTCHours()>=15||NP.includes(k()))m.setUTCDate(m.getUTCDate()+1);while(!m.getUTCDay()||VH.includes(k()))m.setUTCDate(m.getUTCDate()+1);return m.toISOString().slice(0,10).split('-').reverse().join('.')},today=otgr,dopK=()=>{const f=ls.get(PFX+'_first_'+pt,null);return f&&f.d===today()?f.no:''};
 function drawDop(){const no=API?dopK():'';$('#dop').hidden=!no;$('#dopNo').textContent=no;$('#dopD').textContent=today().slice(0,5);$('#pre').textContent=msg()}
 const dropQ=id=>ls.set(PFX+'_queue',ls.get(PFX+'_queue',[]).filter(x=>x.id!==id));
 async function push(z,n=0){try{const r=await(await fetch(API,{method:'POST',body:JSON.stringify(z),keepalive:true})).json();if(r.ok||!r.retry)return dropQ(z.id)}catch(e){}
